@@ -1,0 +1,45 @@
+from sentence_transformers import SentenceTransformer
+import chromadb
+from groq import Groq
+from dotenv import load_dotenv
+import os
+
+def retrieve_and_answer(query: str) -> str:
+    model = SentenceTransformer('sentence-transformers/all-MiniLM-L6-v2')
+    q = model.encode(query)
+
+    cd = chromadb.PersistentClient(path="chroma_db")
+    collection = cd.get_or_create_collection("rag_notes")
+
+    results = collection.query(
+        query_embeddings = [q.tolist()],
+        n_results=3
+    )
+
+    chunks = results['documents'][0]
+    context = "\n\n".join(chunks)
+    prompt = f"""Answer using ONLY the provided context below.
+    If the answer isn't in the Context, say 'I don't know.'
+    
+    Context:
+    {context}
+
+    Question:
+    {query}
+
+    Answer:"""
+
+    load_dotenv()
+    client = Groq(api_key=os.getenv("groq_api_key"))
+    response = client.chat.completions.create(
+        model = "llama-3.3-70b-versatile",
+        messages=[{"role": "user", "content": prompt}]
+    )
+
+
+    return response.choices[0].message.content
+
+
+if __name__ == "__main__":
+    answer = retrieve_and_answer("What is in this document?")
+    print(answer)
