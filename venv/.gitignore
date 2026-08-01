@@ -1,9 +1,0 @@
-.env
-chroma_db/
-venv/
-__pycache__/
-.cache/
-*.bin
-*.safetensors
-*.pyd
-*.dll
