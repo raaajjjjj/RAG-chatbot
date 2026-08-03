@@ -29,7 +29,7 @@ At last , Retrieved the answer and returned it.
 
 
 ## Architecture
-
+```
 Document (PDF/TXT)
 └── RecursiveCharacterTextSplitter
 (chunk_size=500, overlap=50)
@@ -38,7 +38,7 @@ Document (PDF/TXT)
 └── Cosine Similarity Search (top-k=3)
 └── Groq LLM (Llama 3.1)
 └── Grounded Answer
-
+```
 ---
 
 ### Two-Phase Design
@@ -68,7 +68,7 @@ Document (PDF/TXT)
 ---
 
 ## Project Structure
-
+```
 RAG-chatbot/
 ├── main.py # FastAPI app + endpoints
 ├── rag/
@@ -78,7 +78,7 @@ RAG-chatbot/
 ├── notes/ # Drop your PDF/TXT files here
 ├── requirements.txt
 └── README.md
-
+```
 ---
 
 ## Documents are stored in notes which are used to give context.
