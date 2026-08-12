@@ -4,6 +4,19 @@ from groq import Groq
 from dotenv import load_dotenv
 import os
 
+
+def generate_hyde_answer(query):
+    prompt = f"""Given this question, write a hypothetical answer:
+    Question: {query}
+    Hypothetical Answer:"""
+    load_dotenv()
+    client = Groq(api_key=os.getenv("groq_api_key"))
+    response = client.chat.completions.create(
+        model = "llama-3.3-70b-versatile",
+        messages=[{"role": "user", "content": prompt}]
+    )
+    return response.choices[0].message.content
+
 def retrieve_and_answer(query: str) -> str:
     model = SentenceTransformer('sentence-transformers/all-MiniLM-L6-v2')
     q = model.encode(query)
@@ -16,8 +29,20 @@ def retrieve_and_answer(query: str) -> str:
         n_results=3
     )
 
+    
     chunks = results['documents'][0]
     context = "\n\n".join(chunks)
+
+    query_answer = generate_hyde_answer(query)
+    hyde_embedding = model.encode(query_answer)
+
+    results = collection.query(
+        query_embeddings = [hyde_embedding.tolist()],
+        n_results=3
+    )
+    chunks = results['documents'][0]
+    context = "\n\n".join(chunks)
+
     prompt = f"""Answer using ONLY the provided context below.
     If the answer isn't in the Context, say 'I don't know.'
     
@@ -35,11 +60,9 @@ def retrieve_and_answer(query: str) -> str:
         model = "llama-3.3-70b-versatile",
         messages=[{"role": "user", "content": prompt}]
     )
-
-
     return response.choices[0].message.content
 
 
 if __name__ == "__main__":
-    answer = retrieve_and_answer("What is in this document?")
+    answer = retrieve_and_answer("What is a Java Servlet ?")
     print(answer)

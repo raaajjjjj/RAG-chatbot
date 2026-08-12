@@ -1,3 +1,4 @@
+
 from sentence_transformers import SentenceTransformer
 import chromadb
 from rag.loader import load_document
@@ -6,6 +7,8 @@ def embed_and_store():
     chunks = load_document()
 
     client = chromadb.PersistentClient(path="chroma_db")
+
+    client.delete_collection("rag_notes")
     collection = client.get_or_create_collection("rag_notes")
 
     model = SentenceTransformer('sentence-transformers/all-MiniLM-L6-v2')
