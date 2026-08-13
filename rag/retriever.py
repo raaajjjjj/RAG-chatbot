@@ -3,7 +3,7 @@ import chromadb
 from groq import Groq
 from dotenv import load_dotenv
 import os
-
+from sentence_transformers import CrossEncoder
 
 def generate_hyde_answer(query):
     prompt = f"""Given this question, write a hypothetical answer:
@@ -29,7 +29,6 @@ def retrieve_and_answer(query: str) -> str:
         n_results=3
     )
 
-    
     chunks = results['documents'][0]
     context = "\n\n".join(chunks)
 
@@ -38,10 +37,19 @@ def retrieve_and_answer(query: str) -> str:
 
     results = collection.query(
         query_embeddings = [hyde_embedding.tolist()],
-        n_results=3
+        n_results=10
     )
+
     chunks = results['documents'][0]
     context = "\n\n".join(chunks)
+
+    reranker = CrossEncoder('cross-encoder/ms-marco-MiniLM-L-6-v2')
+    pairs = [(query, chunk) for chunk in chunks]
+    scores = reranker.predict(pairs)
+
+    ranked = sorted(zip(scores , chunks) , reverse= True)
+    top_chunks = [chunk for _ , chunk in ranked[:3]]
+    context = "\n\n".join(top_chunks)
 
     prompt = f"""Answer using ONLY the provided context below.
     If the answer isn't in the Context, say 'I don't know.'
@@ -64,5 +72,5 @@ def retrieve_and_answer(query: str) -> str:
 
 
 if __name__ == "__main__":
-    answer = retrieve_and_answer("What is a Java Servlet ?")
+    answer = retrieve_and_answer("What is beacon ?")
     print(answer)
