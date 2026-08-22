@@ -5,17 +5,48 @@ from dotenv import load_dotenv
 import os
 from sentence_transformers import CrossEncoder
 
+def get_groq_client_and_model():
+    load_dotenv()
+    api_key = os.getenv("GROQ_API_KEY") or os.getenv("groq_api_key")
+    if not api_key:
+        raise ValueError("GROQ_API_KEY is not set in environment or .env file.")
+    model_name = os.getenv("GROQ_MODEL") or os.getenv("groq_model") or "llama-3.3-70b-versatile"
+    client = Groq(api_key=api_key)
+    return client, model_name
+
+def call_groq(client, model_name, messages):
+    try:
+        response = client.chat.completions.create(
+            model=model_name,
+            messages=messages
+        )
+        return response.choices[0].message.content
+    except Exception as e:
+        err_msg = str(e)
+        if "model_not_found" in err_msg or "does not exist" in err_msg:
+            raise RuntimeError(
+                f"Groq Model '{model_name}' was not found.\n"
+                f"Please verify the model name or set GROQ_MODEL in your .env file to an approved model in your Groq Console (https://console.groq.com/settings/limits)."
+            ) from e
+        elif "model_permission_blocked_org" in err_msg or "blocked at the organization level" in err_msg:
+            raise RuntimeError(
+                f"Groq Model '{model_name}' is blocked/disabled for your organization in Groq settings.\n"
+                f"Please enable '{model_name}' in your Groq Console limits (https://console.groq.com/settings/limits) or set GROQ_MODEL in your .env to an enabled model."
+            ) from e
+        elif "decommissioned" in err_msg:
+            raise RuntimeError(
+                f"Groq Model '{model_name}' has been decommissioned by Groq.\n"
+                f"Please set GROQ_MODEL in your .env file to an active model from your Groq Console."
+            ) from e
+        else:
+            raise e
+
 def generate_hyde_answer(query):
     prompt = f"""Given this question, write a hypothetical answer:
     Question: {query}
     Hypothetical Answer:"""
-    load_dotenv()
-    client = Groq(api_key=os.getenv("groq_api_key"))
-    response = client.chat.completions.create(
-        model = "llama-3.3-70b-versatile",
-        messages=[{"role": "user", "content": prompt}]
-    )
-    return response.choices[0].message.content
+    client, model_name = get_groq_client_and_model()
+    return call_groq(client, model_name, [{"role": "user", "content": prompt}])
 
 def retrieve_and_answer(query: str) -> str:
     model = SentenceTransformer('sentence-transformers/all-MiniLM-L6-v2')
@@ -62,13 +93,8 @@ def retrieve_and_answer(query: str) -> str:
 
     Answer:"""
 
-    load_dotenv()
-    client = Groq(api_key=os.getenv("groq_api_key"))
-    response = client.chat.completions.create(
-        model = "llama-3.3-70b-versatile",
-        messages=[{"role": "user", "content": prompt}]
-    )
-    return response.choices[0].message.content
+    client, model_name = get_groq_client_and_model()
+    return call_groq(client, model_name, [{"role": "user", "content": prompt}])
 
 
 if __name__ == "__main__":

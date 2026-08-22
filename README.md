@@ -82,8 +82,11 @@ re-rank → top 3 → LLM → answer
 
 ## Setup & Installation
     : Install requirements run ```pip install -r requirements.txt```
-    : Get a API from Groq , visit https://console.groq.com/keys
-    : Create a .env and Paste it under the name "groq_api_key" (ofc , without quotes)
+    : Get an API key from Groq, visit https://console.groq.com/keys
+    : Enable your preferred model under Organization Limits at https://console.groq.com/settings/limits
+    : Create a .env file with:
+        GROQ_API_KEY=your_api_key_here
+        GROQ_MODEL=llama-3.3-70b-versatile  # or any active model enabled in your Groq console
     : Thats it , run ``` fastapi dev main.py ``` 
 
 ## Verify 
@@ -91,3 +94,14 @@ re-rank → top 3 → LLM → answer
     : Check the post query 
     : Update the query and execute the task
     : Here we go 
+
+
+## Update - Running with Docker
+
+    : Build the image:
+        ``` docker build -t rag-chatbot . ```
+
+    : Run the container:
+        ``` docker run -p 8000:8000 --env-file .env rag-chatbot ```
+
+    Access at http://localhost:8000/docs
